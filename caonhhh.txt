@@ -1,0 +1,173 @@
+-- [[ CHII HAUU HUB - FULL VERSION 2026 - FINAL FIXED ]] --
+local player = game.Players.LocalPlayer
+local runService = game:GetService("RunService")
+
+-- 1. Khởi tạo UI (Menu Ngang)
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "ChiiHauu_Ultimate"
+screenGui.Parent = player:WaitForChild("PlayerGui")
+screenGui.ResetOnSpawn = false
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 850, 0, 110) 
+mainFrame.Position = UDim2.new(0.5, -425, 0.5, -55)
+mainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+mainFrame.Parent = screenGui
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 15)
+local stroke = Instance.new("UIStroke", mainFrame)
+stroke.Color = Color3.fromRGB(0, 170, 255)
+stroke.Thickness = 2
+
+-- Tiêu đề & Cập nhật Level
+local title = Instance.new("TextLabel")
+title.Text = "CHII HAUU HUB | LV: " .. (player.Data:FindFirstChild("Level") and player.Data.Level.Value or "??")
+title.Size = UDim2.new(1, 0, 0, 35)
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.GothamBold
+title.BackgroundTransparency = 1
+title.Parent = mainFrame
+
+if player.Data:FindFirstChild("Level") then
+    player.Data.Level.Changed:Connect(function()
+        title.Text = "CHII HAUU HUB | LV: " .. player.Data.Level.Value
+    end)
+end
+
+-- Layout & Buttons
+local container = Instance.new("Frame")
+container.Size = UDim2.new(1, -20, 0, 60)
+container.Position = UDim2.new(0, 10, 0, 40)
+container.BackgroundTransparency = 1
+container.Parent = mainFrame
+local layout = Instance.new("UIListLayout")
+layout.FillDirection = Enum.FillDirection.Horizontal
+layout.Padding = UDim.new(0, 7)
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.Parent = container
+
+local function AddButton(text)
+    local btn = Instance.new("TextButton")
+    btn.Text = text
+    btn.Size = UDim2.new(0, 110, 0, 45)
+    btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamMedium
+    btn.TextSize = 11
+    btn.Parent = container
+    Instance.new("UICorner", btn)
+    return btn
+end
+
+local farmBtn = AddButton("Auto Farm")
+local fastBtn = AddButton("Fast Attack")
+local bringBtn = AddButton("Gom Quái")
+local questBtn = AddButton("Auto Quest")
+local espBtn = AddButton("Fruit ESP")
+local autoFruitBtn = AddButton("Auto Fruit")
+local statsBtn = AddButton("Auto Stats")
+
+-- BIẾN TRẠNG THÁI
+local _G = { 
+    Farm = false, Fast = false, Bring = false, 
+    Quest = false, ESP = false, AutoFruit = false, Stats = false 
+}
+
+-- 2. HÀM LẤY QUEST THEO LEVEL
+function GetQuest()
+    local lv = player.Data.Level.Value
+    if lv < 10 then return "BanditQuest1", 1
+    elseif lv < 15 then return "MonkeyQuest1", 1
+    elseif lv < 30 then return "MonkeyQuest1", 2
+    elseif lv < 40 then return "PirateIslandQuest1", 1
+    elseif lv < 60 then return "PirateIslandQuest1", 2
+    elseif lv < 75 then return "DesertQuest", 1
+    elseif lv < 90 then return "DesertQuest", 2
+    else return "BanditQuest1", 1 end
+end
+
+-- 3. LOGIC ESP & AUTO COLLECT FRUIT
+task.spawn(function()
+    while task.wait(0.5) do
+        for _, v in pairs(game.CoreGui:GetChildren()) do if v.Name == "FruitTrack" then v:Destroy() end end
+        for _, v in pairs(workspace:GetChildren()) do
+            if v.Name:find("Fruit") or (v:IsA("Tool") and v:FindFirstChild("Handle")) then
+                local target = v:IsA("Tool") and v.Handle or v
+                if _G.ESP then
+                    local bill = Instance.new("BillboardGui", game.CoreGui)
+                    bill.Name = "FruitTrack"; bill.AlwaysOnTop = true; bill.Size = UDim2.new(0, 100, 0, 50); bill.Adornee = target
+                    local txt = Instance.new("TextLabel", bill)
+                    txt.Size = UDim2.new(1, 0, 1, 0); txt.Text = "🍎 " .. v.Name; txt.TextColor3 = Color3.fromRGB(255, 0, 0); txt.BackgroundTransparency = 1; txt.Parent = bill
+                end
+                if _G.AutoFruit then
+                    player.Character.HumanoidRootPart.CFrame = target.CFrame
+                end
+            end
+        end
+    end
+end)
+
+-- 4. FAST ATTACK SIÊU TỐC
+runService.Stepped:Connect(function()
+    if _G.Fast and _G.Farm then
+        pcall(function()
+            game:GetService("ReplicatedStorage").Remotes.Validator:FireServer(math.huge)
+            local tool = player.Character:FindFirstChildOfClass("Tool")
+            if tool then tool:Activate() end
+        end)
+    end
+end)
+
+-- 5. VÒNG LẶP FARM CHÍNH
+task.spawn(function()
+    while task.wait() do
+        if _G.Farm then
+            pcall(function()
+                if _G.Quest and not player.PlayerGui.Main.Quest.Visible then
+                    local q, n = GetQuest()
+                    game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("StartQuest", q, n)
+                end
+                
+                local Monster = workspace.Enemies:FindFirstChildOfClass("Model")
+                if Monster and Monster:FindFirstChild("HumanoidRootPart") and Monster.Humanoid.Health > 0 then
+                    if _G.Bring then 
+                        Monster.HumanoidRootPart.CFrame = player.Character.HumanoidRootPart.CFrame
+                        Monster.HumanoidRootPart.CanCollide = false
+                    end
+                    player.Character.HumanoidRootPart.CFrame = Monster.HumanoidRootPart.CFrame * CFrame.new(0, 12, 0)
+                end
+            end)
+        end
+    end
+end)
+
+-- 6. AUTO STATS
+task.spawn(function()
+    while task.wait(1) do
+        if _G.Stats then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("AddPoint", "Melee", 3)
+        end
+    end
+end)
+
+-- 7. XỬ LÝ NÚT BẤM (Đã đóng đủ ngoặc)
+local function SetToggle(btn, var, col)
+    _G[var] = not _G[var]
+    btn.BackgroundColor3 = _G[var] and col or Color3.fromRGB(30, 30, 30)
+end
+
+farmBtn.MouseButton1Click:Connect(function() SetToggle(farmBtn, "Farm", Color3.fromRGB(0, 170, 0)) end)
+fastBtn.MouseButton1Click:Connect(function() SetToggle(fastBtn, "Fast", Color3.fromRGB(255, 0, 0)) end)
+bringBtn.MouseButton1Click:Connect(function() SetToggle(bringBtn, "Bring", Color3.fromRGB(170, 0, 255)) end)
+questBtn.MouseButton1Click:Connect(function() SetToggle(questBtn, "Quest", Color3.fromRGB(0, 100, 200)) end)
+espBtn.MouseButton1Click:Connect(function() SetToggle(espBtn, "ESP", Color3.fromRGB(255, 255, 0)) end)
+autoFruitBtn.MouseButton1Click:Connect(function() SetToggle(autoFruitBtn, "AutoFruit", Color3.fromRGB(255, 85, 0)) end)
+statsBtn.MouseButton1Click:Connect(function() SetToggle(statsBtn, "Stats", Color3.fromRGB(0, 255, 255)) end)
+
+-- Nút HIDE/SHOW
+local hideBtn = Instance.new("TextButton", screenGui)
+hideBtn.Size = UDim2.new(0, 60, 0, 30); hideBtn.Position = UDim2.new(0.5, -30, 0, 15); hideBtn.Text = "HIDE"
+Instance.new("UICorner", hideBtn)
+hideBtn.MouseButton1Click:Connect(function()
+    mainFrame.Visible = not mainFrame.Visible
+    hideBtn.Text = mainFrame.Visible and "HIDE" or "SHOW"
+end)
